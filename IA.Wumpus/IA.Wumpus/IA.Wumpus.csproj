@@ -7,10 +7,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Folder Include="Conocimiento\" />
-    <Folder Include="Busqueda\" />
-    <Folder Include="Agente\" />
-  </ItemGroup>
-
 </Project>

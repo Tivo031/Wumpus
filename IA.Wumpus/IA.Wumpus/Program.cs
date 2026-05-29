@@ -4,12 +4,15 @@ using IA.Wumpus.Conocimineto;
 using IA.Wumpus.Modelos;
 using IA.Wumpus.Mundo;
 using IA.Wumpus.UI;
+using IA.Wumpus.Busqueda;
+using IA.Wumpus.Agentes;
 
 Console.OutputEncoding = Encoding.UTF8;
 Console.CursorVisible = false;
 
 var mundo = CrearMundo.CrearMundoClasico();
 var baseConocimiento = new BaseConocimiento(mundo.Ancho, mundo.Alto, mundo.PosicionInicial);
+var agenteInteligente = new AgenteInteligente();
 
 Percepcion percepcionActual = mundo.ObtenerPercepcionActual();
 baseConocimiento.RegistrarPercepcion(mundo.EstadoAgente.Posicion, percepcionActual);
@@ -18,12 +21,19 @@ string mensajeActual = "El agente inicia en la casilla [1,1].";
 
 bool terminarPrueba = false;
 
-try {
+try
+{
     while (!terminarPrueba && mundo.EstadoJuego == EstadoJuego.EnProgreso)
     {
         DibujarPantalla(mundo, baseConocimiento, percepcionActual, mensajeActual, juegoFinalizado: false);
 
-        TipoAccion? accion = LeerAccionDesdeTeclado();
+        TipoAccion? accion = LeerAccionDesdeTeclado(
+    agenteInteligente,
+    mundo,
+    baseConocimiento,
+    percepcionActual,
+    out string? mensajeDecisionAgente
+);
 
         if (accion is null)
         {
@@ -32,15 +42,25 @@ try {
             continue;
         }
 
+        if (accion == TipoAccion.Ninguno && !string.IsNullOrWhiteSpace(mensajeDecisionAgente))
+        {
+            mensajeActual = mensajeDecisionAgente;
+            continue;
+        }
+
         var resultado = mundo.EjecutarAccion(accion.Value);
 
         percepcionActual = resultado.Percepcion;
-        mensajeActual = resultado.Mensaje;
+
+        mensajeActual = string.IsNullOrWhiteSpace(mensajeDecisionAgente)
+    ? resultado.Mensaje
+    : $"{mensajeDecisionAgente} | {resultado.Mensaje}";
 
         if (mundo.EstadoJuego == EstadoJuego.EnProgreso && mundo.EstadoAgente.WumpusVivo)
         {
             baseConocimiento.RegistrarPercepcion(mundo.EstadoAgente.Posicion, percepcionActual);
         }
+
     }
 
     DibujarPantalla(mundo, baseConocimiento, percepcionActual, mensajeActual, juegoFinalizado: true);
@@ -73,40 +93,18 @@ static void DibujarPantalla(
 
     RenderizadorConsola.MostrarHistorialAcciones(
         mundo,
-        cantidad: juegoFinalizado ? 20 : 5
+        cantidad: juegoFinalizado ? 8 : 3
     );
 
-    MostrarInferencias(baseConocimiento);
+    RenderizadorConsola.MostrarRazonamientoAgente(
+        mundo,
+        baseConocimiento
+    );
 
     if (!juegoFinalizado)
     {
         RenderizadorConsola.MostrarMenuAcciones();
     }
-}
-
-static void MostrarInferencias(BaseConocimiento baseConocimiento)
-{
-    Console.WriteLine("BASE DE CONOCIMIENTO");
-    Console.WriteLine("--------------------");
-    Console.WriteLine(baseConocimiento.ObtenerResumen());
-    Console.WriteLine();
-
-    Console.WriteLine("INFERENCIAS RECIENTES");
-    Console.WriteLine("---------------------");
-
-    if (baseConocimiento.InferenciasRecientes.Count == 0)
-    {
-        Console.WriteLine("No hay inferencias nuevas.");
-        Console.WriteLine();
-        return;
-    }
-
-    foreach (var inferencia in baseConocimiento.InferenciasRecientes.TakeLast(8))
-    {
-        Console.WriteLine("- " + inferencia);
-    }
-
-    Console.WriteLine();
 }
 
 static void LimpiarPantalla()
@@ -125,9 +123,30 @@ static void LimpiarPantalla()
     }
 }
 
-static TipoAccion? LeerAccionDesdeTeclado()
+static TipoAccion? LeerAccionDesdeTeclado(
+    AgenteInteligente agenteInteligente,
+    EntornoWumpus mundo,
+    BaseConocimiento baseConocimiento,
+    Percepcion percepcionActual,
+    out string? mensajeDecisionAgente)
 {
+    mensajeDecisionAgente = null;
+
     var tecla = Console.ReadKey(intercept: true).Key;
+
+    if (tecla == ConsoleKey.E)
+    {
+        var accionAgente = agenteInteligente.DecidirSiguienteAccion(
+            mundo,
+            baseConocimiento,
+            percepcionActual
+        );
+
+        mensajeDecisionAgente = agenteInteligente.DecisionActual;
+        return accionAgente;
+    }
+
+    agenteInteligente.LimpiarPlan();
 
     return tecla switch
     {

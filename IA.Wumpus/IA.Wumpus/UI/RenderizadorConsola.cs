@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using IA.Wumpus.Busqueda;
+using IA.Wumpus.Conocimineto;
 using IA.Wumpus.Modelos;
 using IA.Wumpus.Mundo;
 
@@ -99,16 +101,9 @@ namespace IA.Wumpus.UI
 
         public static void MostrarMenuAcciones()
         {
-            Console.WriteLine("ACCIONES DISPONIBLES");
-            Console.WriteLine("--------------------");
-            Console.WriteLine("W = Avanzar");
-            Console.WriteLine("A = Girar izquierda");
-            Console.WriteLine("D = Girar derecha");
-            Console.WriteLine("G = Agarrar oro");
-            Console.WriteLine("F = Disparar flecha");
-            Console.WriteLine("S = Salir del mundo");
-            Console.WriteLine("Q = Terminar prueba");
-            Console.WriteLine();
+            Console.WriteLine("ACCIONES");
+            Console.WriteLine("--------");
+            Console.WriteLine("W Avanzar | A Izq | D Der | G Oro | F Flecha | S Salir | E Agente | Q Terminar");
             Console.Write("Elige una acción: ");
         }
 
@@ -152,5 +147,101 @@ namespace IA.Wumpus.UI
 
             return new string(' ', espaciosIzquierda) + texto + new string(' ', espaciosDerecha);
         }
+
+        public static void MostrarRazonamientoAgente(EntornoWumpus mundo, BaseConocimiento baseConocimiento)
+        {
+            Console.WriteLine("RAZONAMIENTO DEL AGENTE");
+            Console.WriteLine("-----------------------");
+            Console.WriteLine(baseConocimiento.ObtenerResumen());
+
+            var segurasNoVisitadas = baseConocimiento
+                .ObtenerCasillasSegurasNoVisitadas();
+
+            var posiblesHoyos = baseConocimiento
+                .ObtenerTodasLasCasillas()
+                .Where(c => c.PosibleHoyo)
+                .Select(c => c.Posicion)
+                .ToList();
+
+            var posiblesWumpus = baseConocimiento
+                .ObtenerTodasLasCasillas()
+                .Where(c => c.PosibleWumpus)
+                .Select(c => c.Posicion)
+                .ToList();
+
+            Console.WriteLine($"Seguras sin visitar: {FormatearPosiciones(segurasNoVisitadas)}");
+            Console.WriteLine($"Posibles hoyos: {FormatearPosiciones(posiblesHoyos)}");
+            Console.WriteLine($"Posibles Wumpus: {FormatearPosiciones(posiblesWumpus)}");
+
+            MostrarRutasSugeridas(mundo, baseConocimiento);
+
+            Console.WriteLine("Inferencias:");
+            MostrarInferenciasCompactas(baseConocimiento);
+
+            Console.WriteLine();
+        }
+
+        private static void MostrarRutasSugeridas(
+    EntornoWumpus mundo,
+    BaseConocimiento baseConocimiento)
+        {
+            var posicionActual = mundo.EstadoAgente.Posicion;
+
+            var rutaBfs = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(
+                baseConocimiento,
+                posicionActual
+            );
+
+            Console.WriteLine("RUTA SUGERIDA POR BFS");
+            Console.WriteLine("---------------------");
+            Console.WriteLine(BuscadorRutas.FormatearRuta(rutaBfs));
+            Console.WriteLine();
+
+            if (!posicionActual.Equals(mundo.PosicionInicial))
+            {
+                var rutaAEstrella = BuscadorRutas.BuscarRutaAEstrella(
+                    baseConocimiento,
+                    posicionActual,
+                    mundo.PosicionInicial
+                );
+
+                Console.WriteLine("RUTA SEGURA AL INICIO POR A*");
+                Console.WriteLine("----------------------------");
+                Console.WriteLine(BuscadorRutas.FormatearRuta(rutaAEstrella));
+                Console.WriteLine();
+            }
+        }
+
+        private static string FormatearPosiciones(List<Posicion> posiciones)
+        {
+            return posiciones.Count == 0
+                ? "Ninguna"
+                : string.Join(", ", posiciones);
+        }
+
+        private static void MostrarInferenciasCompactas(BaseConocimiento baseConocimiento)
+        {
+            if (baseConocimiento.InferenciasRecientes.Count == 0)
+            {
+                Console.WriteLine("- Sin inferencias nuevas.");
+                return;
+            }
+
+            foreach (var inferencia in baseConocimiento.InferenciasRecientes.TakeLast(4))
+            {
+                Console.WriteLine("- " + AcortarTexto(inferencia, 95));
+            }
+        }
+
+        private static string AcortarTexto(string texto, int maximo)
+        {
+            if (texto.Length <= maximo)
+            {
+                return texto;
+            }
+
+            return texto[..(maximo - 3)] + "...";
+        }
+
     }
 }
