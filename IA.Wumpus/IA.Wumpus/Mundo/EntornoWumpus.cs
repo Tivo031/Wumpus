@@ -13,6 +13,7 @@ namespace IA.Wumpus.Mundo
 
         public int Ancho { get; }
         public int Alto { get; }
+        public int Puntuacion { get; private set; } = 0;
 
         public EstadoAgente EstadoAgente { get; }
         public EstadoJuego EstadoJuego { get; private set; }
@@ -30,6 +31,7 @@ namespace IA.Wumpus.Mundo
 
             Ancho = ancho;
             Alto = alto;
+            Puntuacion = 0;
             this.PosicionInicial = new Posicion(1, 1);
 
             EstadoAgente = new EstadoAgente(this.PosicionInicial);
@@ -181,6 +183,16 @@ namespace IA.Wumpus.Mundo
                 );
             }
 
+            if (accion != TipoAccion.Ninguno)
+            {
+                Puntuacion -= 1;
+
+                if (accion == TipoAccion.Disparar)
+                {
+                    Puntuacion -= 10;
+                }
+            }
+
             ResultadoAccion resultado = accion switch
             {
                 TipoAccion.Avanzar => Avanzar(),
@@ -275,6 +287,8 @@ namespace IA.Wumpus.Mundo
 
             casillaActual.TieneOro = false;
             EstadoAgente.TieneOro = true;
+
+            this.Puntuacion += 1000;
 
             return CrearResultado(
                 TipoAccion.Agarrar,
@@ -377,6 +391,7 @@ namespace IA.Wumpus.Mundo
             {
                 EstadoAgente.WumpusVivo = false;
                 EstadoJuego = EstadoJuego.MuerteHoyo;
+                Puntuacion -= 1000;
                 return;
             }
 
@@ -384,6 +399,7 @@ namespace IA.Wumpus.Mundo
             {
                 EstadoAgente.WumpusVivo = false;
                 EstadoJuego = EstadoJuego.MuerteWumpus;
+                Puntuacion -= 1000;
             }
         }
 

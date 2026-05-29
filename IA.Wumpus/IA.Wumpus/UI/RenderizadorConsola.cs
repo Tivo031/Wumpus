@@ -12,10 +12,7 @@ namespace IA.Wumpus.UI
 {
     public static class RenderizadorConsola
     {
-        public static void MostrarEstadoGeneral(
-        EntornoWumpus mundo,
-        Percepcion percepcionActual,
-        string mensajeActual)
+        public static void MostrarEstadoGeneral(EntornoWumpus mundo, Percepcion percepcionActual, string mensajeActual)
         {
             Console.WriteLine("MUNDO DEL WUMPUS");
             Console.WriteLine("================");
@@ -24,6 +21,7 @@ namespace IA.Wumpus.UI
             Console.WriteLine($"Estado del juego: {mundo.EstadoJuego}");
             Console.WriteLine($"Agente: {mundo.EstadoAgente}");
             Console.WriteLine($"Percepción actual: {percepcionActual}");
+            Console.WriteLine($"Puntuación: {mundo.Puntuacion}");
 
             if (!string.IsNullOrWhiteSpace(mensajeActual))
             {
@@ -103,7 +101,7 @@ namespace IA.Wumpus.UI
         {
             Console.WriteLine("ACCIONES");
             Console.WriteLine("--------");
-            Console.WriteLine("W Avanzar | A Izq | D Der | G Oro | F Flecha | S Salir | E Agente | Q Terminar");
+            Console.WriteLine("W Avanzar | A Izq | D Der | G Oro | F Flecha | S Salir | E Paso IA | R Auto | Q Terminar");
             Console.Write("Elige una acción: ");
         }
 
@@ -181,35 +179,44 @@ namespace IA.Wumpus.UI
             Console.WriteLine();
         }
 
-        private static void MostrarRutasSugeridas(
-    EntornoWumpus mundo,
-    BaseConocimiento baseConocimiento)
+        private static void MostrarRutasSugeridas(EntornoWumpus mundo, BaseConocimiento baseConocimiento)
         {
             var posicionActual = mundo.EstadoAgente.Posicion;
 
-            var rutaBfs = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(
-                baseConocimiento,
-                posicionActual
-            );
+            var rutaBfs = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(baseConocimiento, posicionActual);
 
-            Console.WriteLine("RUTA SUGERIDA POR BFS");
-            Console.WriteLine("---------------------");
-            Console.WriteLine(BuscadorRutas.FormatearRuta(rutaBfs));
-            Console.WriteLine();
+            Console.WriteLine($"BFS a segura no visitada: {BuscadorRutas.FormatearRuta(rutaBfs)}");
 
-            if (!posicionActual.Equals(mundo.PosicionInicial))
+            if (rutaBfs.Count > 1)
             {
-                var rutaAEstrella = BuscadorRutas.BuscarRutaAEstrella(
+                var objetivo = rutaBfs.Last();
+
+                var rutaAEstrellaHaciaObjetivo = BuscadorRutas.BuscarRutaAEstrella(
                     baseConocimiento,
                     posicionActual,
-                    mundo.PosicionInicial
+                    objetivo
                 );
 
-                Console.WriteLine("RUTA SEGURA AL INICIO POR A*");
-                Console.WriteLine("----------------------------");
-                Console.WriteLine(BuscadorRutas.FormatearRuta(rutaAEstrella));
-                Console.WriteLine();
+                Console.WriteLine($"A* hacia objetivo BFS {objetivo}: {BuscadorRutas.FormatearRuta(rutaAEstrellaHaciaObjetivo)}");
             }
+            else
+            {
+                Console.WriteLine("A* hacia objetivo BFS: sin objetivo seguro nuevo");
+            }
+
+            if (posicionActual.Equals(mundo.PosicionInicial))
+            {
+                Console.WriteLine("A* al inicio: el agente ya está en [1,1]");
+                return;
+            }
+
+            var rutaAEstrellaInicio = BuscadorRutas.BuscarRutaAEstrella(
+                baseConocimiento,
+                posicionActual,
+                mundo.PosicionInicial
+            );
+
+            Console.WriteLine($"A* al inicio: {BuscadorRutas.FormatearRuta(rutaAEstrellaInicio)}");
         }
 
         private static string FormatearPosiciones(List<Posicion> posiciones)
@@ -243,5 +250,11 @@ namespace IA.Wumpus.UI
             return texto[..(maximo - 3)] + "...";
         }
 
+        public static void MostrarMenuAutomatico()
+        {
+            Console.WriteLine("MODO AUTOMÁTICO ACTIVO");
+            Console.WriteLine("----------------------");
+            Console.WriteLine("P Pausar | Q Terminar");
+        }
     }
 }

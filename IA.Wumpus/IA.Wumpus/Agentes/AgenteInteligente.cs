@@ -89,24 +89,47 @@ namespace IA.Wumpus.Agentes
         }
 
         private TipoAccion DecidirExploracion(
-            EntornoWumpus mundo,
-            BaseConocimiento baseConocimiento)
+    EntornoWumpus mundo,
+    BaseConocimiento baseConocimiento)
         {
             var posicionActual = mundo.EstadoAgente.Posicion;
 
-            var rutaExploracion = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(
+            // 1. BFS se usa para encontrar la casilla segura no visitada más cercana.
+            var rutaBfs = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(
                 baseConocimiento,
                 posicionActual
             );
 
-            if (PrepararPlanDesdeRuta(
-                    mundo,
-                    rutaExploracion,
-                    "El agente usará BFS para ir a una casilla segura no visitada."))
+            if (rutaBfs.Count > 1)
             {
-                return planAcciones.Dequeue();
+                var objetivo = rutaBfs.Last();
+
+                // 2. A* se usa para calcular la ruta óptima hacia el objetivo encontrado por BFS.
+                var rutaAEstrella = BuscadorRutas.BuscarRutaAEstrella(
+                    baseConocimiento,
+                    posicionActual,
+                    objetivo
+                );
+
+                if (PrepararPlanDesdeRuta(
+                        mundo,
+                        rutaAEstrella,
+                        $"BFS seleccionó {objetivo} como casilla segura no visitada. A* calculó la ruta óptima hacia ese objetivo."))
+                {
+                    return planAcciones.Dequeue();
+                }
+
+                // Respaldo por seguridad: si A* no encontró ruta, se usa la ruta BFS.
+                if (PrepararPlanDesdeRuta(
+                        mundo,
+                        rutaBfs,
+                        $"BFS encontró una ruta segura hacia {objetivo}. A* no encontró ruta, se usa BFS como respaldo."))
+                {
+                    return planAcciones.Dequeue();
+                }
             }
 
+            // Si no hay casillas seguras nuevas, intenta volver al inicio usando A*.
             if (posicionActual.Equals(mundo.PosicionInicial))
             {
                 DecisionActual = "No hay más casillas seguras conocidas para explorar. El agente decide salir sin oro.";
@@ -129,7 +152,6 @@ namespace IA.Wumpus.Agentes
             }
 
             DecisionActual = "El agente no encontró ninguna acción segura.";
-            return TipoAccion.Ninguno;
             return TipoAccion.Ninguno;
         }
 
