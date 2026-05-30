@@ -69,26 +69,20 @@ namespace IA.Wumpus.Mundo
         {
             var mundo = new EntornoWumpus(ancho: 6, alto: 6);
 
-            // Ruta segura principal aproximada:
-            // [1,1] -> [2,1] -> [3,1] -> [4,1] -> [5,1] -> [6,1]
-            // El oro principal está en [6,1].
-            mundo.ColocarOro(new Posicion(6, 1));
+            // Oro en la esquina superior derecha.
+            mundo.ColocarOro(new Posicion(6, 6));
 
-            // Oro adicional decorativo/opcional.
-            mundo.ColocarOro(new Posicion(4, 3));
+            // 3 Wumpus distribuidos en distintas zonas.
+            mundo.ColocarWumpus(new Posicion(2, 4));
+            mundo.ColocarWumpus(new Posicion(5, 2));
+            mundo.ColocarWumpus(new Posicion(3, 6));
 
-            // Más Wumpus, pero lejos de la ruta segura inicial.
-            mundo.ColocarWumpus(new Posicion(1, 4));
-            mundo.ColocarWumpus(new Posicion(4, 4));
-            mundo.ColocarWumpus(new Posicion(6, 6));
-
-            // Más hoyos, también lejos de la ruta segura inicial.
-            mundo.ColocarHoyo(new Posicion(2, 4));
-            mundo.ColocarHoyo(new Posicion(3, 5));
-            mundo.ColocarHoyo(new Posicion(5, 5));
-            mundo.ColocarHoyo(new Posicion(6, 3));
-            mundo.ColocarHoyo(new Posicion(1, 6));
+            // 5 hoyos distribuidos para evitar líneas completamente libres.
+            mundo.ColocarHoyo(new Posicion(4, 1));
+            mundo.ColocarHoyo(new Posicion(6, 2));
+            mundo.ColocarHoyo(new Posicion(1, 5));
             mundo.ColocarHoyo(new Posicion(4, 6));
+            mundo.ColocarHoyo(new Posicion(3, 3));
 
             return mundo;
         }

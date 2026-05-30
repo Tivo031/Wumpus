@@ -275,21 +275,23 @@ static NivelDificultad MostrarMenuInicial()
         Console.WriteLine("MUNDO DEL WUMPUS");
         Console.WriteLine("================");
         Console.WriteLine();
-        Console.WriteLine("Selecciona un nivel:");
+        Console.WriteLine("Seleccione una opción:");
         Console.WriteLine();
-        Console.WriteLine("1. Fácil       - 4x4 | 1 Wumpus | 3 hoyos | 1 oro");
-        Console.WriteLine("2. Intermedio  - 5x5 | 2 Wumpus | 4 hoyos | 2 oros");
-        Console.WriteLine("3. Difícil     - 6x6 | 3 Wumpus | 6 hoyos | 2 oros");
+        Console.WriteLine("1. Iniciar Juego  - 4x4 | 1 Wumpus | 3 hoyos | 1 oro");
+        Console.WriteLine("2. Salir");
         Console.WriteLine();
         Console.Write("Opción: ");
 
         var tecla = Console.ReadKey(intercept: true).Key;
 
+        if (tecla == ConsoleKey.D2 || tecla == ConsoleKey.NumPad2)
+        {
+            Environment.Exit(0);
+        }
+
         return tecla switch
         {
             ConsoleKey.D1 or ConsoleKey.NumPad1 => NivelDificultad.Facil,
-            ConsoleKey.D2 or ConsoleKey.NumPad2 => NivelDificultad.Intermedio,
-            ConsoleKey.D3 or ConsoleKey.NumPad3 => NivelDificultad.Dificil,
             _ => NivelDificultad.Facil
         };
     }

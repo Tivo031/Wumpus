@@ -18,14 +18,29 @@ namespace IA.Wumpus.Agentes
         public List<Posicion> RutaActual { get; private set; } = new();
 
         public TipoAccion DecidirSiguienteAccion(
-            EntornoWumpus mundo,
-            BaseConocimiento baseConocimiento,
-            Percepcion percepcionActual)
+    EntornoWumpus mundo,
+    BaseConocimiento baseConocimiento,
+    Percepcion percepcionActual)
         {
-            if (mundo.EstadoJuego != EstadoJuego.EnProgreso || !mundo.EstadoAgente.WumpusVivo)
+            if (mundo.EstadoJuego != EstadoJuego.EnProgreso)
             {
                 DecisionActual = "El juego ya terminó. El agente no realizará más acciones.";
                 return TipoAccion.Ninguno;
+            }
+
+            if (percepcionActual.Resplandor && !mundo.EstadoAgente.TieneOro)
+            {
+                planAcciones.Clear();
+                RutaActual = new List<Posicion>();
+
+                DecisionActual = "El agente percibe resplandor, por lo tanto decide agarrar el oro.";
+                return TipoAccion.Agarrar;
+            }
+
+            if (mundo.EstadoAgente.TieneOro)
+            {
+                planAcciones.Clear();
+                return DecidirConOro(mundo, baseConocimiento);
             }
 
             if (planAcciones.Count > 0)
@@ -33,18 +48,6 @@ namespace IA.Wumpus.Agentes
                 var accionPlaneada = planAcciones.Dequeue();
                 DecisionActual = $"Ejecutando acción planeada: {accionPlaneada}.";
                 return accionPlaneada;
-            }
-
-            if (percepcionActual.Resplandor && !mundo.EstadoAgente.TieneOro)
-            {
-                DecisionActual = "El agente percibe resplandor, por lo tanto decide agarrar el oro.";
-                RutaActual = new List<Posicion>();
-                return TipoAccion.Agarrar;
-            }
-
-            if (mundo.EstadoAgente.TieneOro)
-            {
-                return DecidirConOro(mundo, baseConocimiento);
             }
 
             return DecidirExploracion(mundo, baseConocimiento);
@@ -94,7 +97,30 @@ namespace IA.Wumpus.Agentes
         {
             var posicionActual = mundo.EstadoAgente.Posicion;
 
-            // 1. BFS se usa para encontrar la casilla segura no visitada más cercana.
+            // 1. Si al frente hay una casilla segura no visitada, avanzar.
+            // Esto evita giros innecesarios.
+            var posicionFrente = ObtenerPosicionFrente(
+                posicionActual,
+                mundo.EstadoAgente.Direccion
+            );
+
+            if (baseConocimiento.EstaDentroDelTablero(posicionFrente) &&
+                baseConocimiento.EsSegura(posicionFrente) &&
+                !baseConocimiento.FueVisitada(posicionFrente))
+            {
+                DecisionActual =
+                    $"El agente tiene una casilla segura no visitada al frente ({posicionFrente}), por lo tanto avanza.";
+
+                RutaActual = new List<Posicion>
+        {
+            posicionActual,
+            posicionFrente
+        };
+
+                return TipoAccion.Avanzar;
+            }
+
+            // 2. BFS selecciona una casilla segura no visitada.
             var rutaBfs = BuscadorRutas.BuscarRutaHaciaSeguraNoVisitadaBfs(
                 baseConocimiento,
                 posicionActual
@@ -104,7 +130,7 @@ namespace IA.Wumpus.Agentes
             {
                 var objetivo = rutaBfs.Last();
 
-                // 2. A* se usa para calcular la ruta óptima hacia el objetivo encontrado por BFS.
+                // 3. A* calcula la ruta hacia el objetivo encontrado por BFS.
                 var rutaAEstrella = BuscadorRutas.BuscarRutaAEstrella(
                     baseConocimiento,
                     posicionActual,
@@ -114,22 +140,22 @@ namespace IA.Wumpus.Agentes
                 if (PrepararPlanDesdeRuta(
                         mundo,
                         rutaAEstrella,
-                        $"BFS seleccionó {objetivo} como casilla segura no visitada. A* calculó la ruta óptima hacia ese objetivo."))
+                        $"BFS seleccionó {objetivo} como casilla segura no visitada. A* calculó la ruta hacia ese objetivo."))
                 {
                     return planAcciones.Dequeue();
                 }
 
-                // Respaldo por seguridad: si A* no encontró ruta, se usa la ruta BFS.
+                // Respaldo: si A* falla, usar directamente la ruta BFS.
                 if (PrepararPlanDesdeRuta(
                         mundo,
                         rutaBfs,
-                        $"BFS encontró una ruta segura hacia {objetivo}. A* no encontró ruta, se usa BFS como respaldo."))
+                        $"BFS encontró una ruta segura hacia {objetivo}."))
                 {
                     return planAcciones.Dequeue();
                 }
             }
 
-            // Si no hay casillas seguras nuevas, intenta volver al inicio usando A*.
+            // 4. Si no hay casillas seguras nuevas, regresar o salir.
             if (posicionActual.Equals(mundo.PosicionInicial))
             {
                 DecisionActual = "No hay más casillas seguras conocidas para explorar. El agente decide salir sin oro.";
@@ -289,6 +315,90 @@ namespace IA.Wumpus.Agentes
                 Direccion.Abajo => 2,
                 Direccion.Izquierda => 3,
                 _ => 0
+            };
+        }
+
+        private List<Posicion> BuscarRutaSeguraMasComoda(
+    EntornoWumpus mundo,
+    BaseConocimiento baseConocimiento)
+        {
+            var origen = mundo.EstadoAgente.Posicion;
+            var direccionActual = mundo.EstadoAgente.Direccion;
+
+            var objetivos = baseConocimiento
+                .ObtenerCasillasSegurasNoVisitadas();
+
+            var mejorRuta = new List<Posicion>();
+            int mejorPuntaje = int.MaxValue;
+
+            foreach (var objetivo in objetivos)
+            {
+                var ruta = BuscadorRutas.BuscarRutaAEstrella(
+                    baseConocimiento,
+                    origen,
+                    objetivo
+                );
+
+                if (ruta.Count <= 1)
+                {
+                    continue;
+                }
+
+                var acciones = ConvertirRutaEnAcciones(
+                    ruta,
+                    direccionActual
+                );
+
+                if (acciones.Count == 0)
+                {
+                    continue;
+                }
+
+                int cantidadGiros = acciones.Count(a =>
+                    a == TipoAccion.GirarIzquierda ||
+                    a == TipoAccion.GirarDerecha
+                );
+
+                int casillasYaVisitadasEnRuta = ruta.Count(posicion =>
+                    baseConocimiento.FueVisitada(posicion)
+                );
+
+                /*
+                 * Puntaje:
+                 * - acciones.Count mide el costo real del plan.
+                 * - cantidadGiros * 3 penaliza rutas con muchos giros.
+                 * - casillasYaVisitadasEnRuta penaliza estar regresando demasiado.
+                 */
+                int puntaje =
+                    acciones.Count +
+                    cantidadGiros * 3 +
+                    casillasYaVisitadasEnRuta;
+
+                bool esMejor =
+                    puntaje < mejorPuntaje ||
+                    (puntaje == mejorPuntaje && ruta.Count < mejorRuta.Count);
+
+                if (esMejor)
+                {
+                    mejorPuntaje = puntaje;
+                    mejorRuta = ruta;
+                }
+            }
+
+            return mejorRuta;
+        }
+
+        private static Posicion ObtenerPosicionFrente(
+            Posicion posicion,
+            Direccion direccion)
+        {
+            return direccion switch
+            {
+                Direccion.Arriba => new Posicion(posicion.X, posicion.Y + 1),
+                Direccion.Abajo => new Posicion(posicion.X, posicion.Y - 1),
+                Direccion.Derecha => new Posicion(posicion.X + 1, posicion.Y),
+                Direccion.Izquierda => new Posicion(posicion.X - 1, posicion.Y),
+                _ => posicion
             };
         }
     }
