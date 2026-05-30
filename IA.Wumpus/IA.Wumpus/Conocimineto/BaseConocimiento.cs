@@ -414,16 +414,17 @@ namespace IA.Wumpus.Conocimineto
 
             AgregarInferencia($"WumpusConfirmado{posicion}: {motivo}");
 
-            foreach (var otraCasilla in casillas.Values)
-            {
-                if (!otraCasilla.Posicion.Equals(posicion))
-                {
-                    MarcarSinWumpus(
-                        otraCasilla.Posicion,
-                        $"Solo existe un Wumpus; si está en {posicion}, no está en {otraCasilla.Posicion}."
-                    );
-                }
-            }
+            // Se comenta para que el agente no asuma que existe un solo wumpus.
+            //foreach (var otraCasilla in casillas.Values)
+            //{
+            //    if (!otraCasilla.Posicion.Equals(posicion))
+            //    {
+            //        MarcarSinWumpus(
+            //            otraCasilla.Posicion,
+            //            $"Solo existe un Wumpus; si está en {posicion}, no está en {otraCasilla.Posicion}."
+            //        );
+            //    }
+            //}
 
             return true;
         }

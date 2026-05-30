@@ -13,14 +13,16 @@ Console.CursorVisible = false;
 
 try
 {
-    var mundo = CrearMundo.CrearMundoClasico();
+    var nivelSeleccionado = MostrarMenuInicial();
+    var mundo = CrearMundo.CrearMundoPorNivel(nivelSeleccionado);
+
     var baseConocimiento = new BaseConocimiento(mundo.Ancho, mundo.Alto, mundo.PosicionInicial);
     var agenteInteligente = new AgenteInteligente();
 
     Percepcion percepcionActual = mundo.ObtenerPercepcionActual();
     baseConocimiento.RegistrarPercepcion(mundo.EstadoAgente.Posicion, percepcionActual);
 
-    string mensajeActual = "El agente inicia en la casilla [1,1].";
+    string mensajeActual = $"Nivel seleccionado: {nivelSeleccionado}. El agente inicia en la casilla [1,1].";
 
     bool terminarPrueba = false;
     bool modoAutomatico = false;
@@ -33,13 +35,14 @@ try
     while (!terminarPrueba && mundo.EstadoJuego == EstadoJuego.EnProgreso)
     {
         DibujarPantalla(
-            mundo,
-            baseConocimiento,
-            percepcionActual,
-            mensajeActual,
-            juegoFinalizado: false,
-            modoAutomatico: modoAutomatico
-        );
+    mundo,
+    baseConocimiento,
+    percepcionActual,
+    mensajeActual,
+    juegoFinalizado: false,
+    modoAutomatico: modoAutomatico,
+    nivelSeleccionado: nivelSeleccionado
+);
 
         TipoAccion? accion;
         string? mensajeDecisionAgente = null;
@@ -138,13 +141,14 @@ try
     }
 
     DibujarPantalla(
-        mundo,
-        baseConocimiento,
-        percepcionActual,
-        mensajeActual,
-        juegoFinalizado: true,
-        modoAutomatico: false
-    );
+    mundo,
+    baseConocimiento,
+    percepcionActual,
+    mensajeActual,
+    juegoFinalizado: true,
+    modoAutomatico: false,
+    nivelSeleccionado: nivelSeleccionado
+);
 
     Console.WriteLine("Prueba finalizada.");
     Console.WriteLine("Presiona cualquier tecla para cerrar.");
@@ -161,9 +165,12 @@ static void DibujarPantalla(
     Percepcion percepcionActual,
     string mensajeActual,
     bool juegoFinalizado,
-    bool modoAutomatico)
+    bool modoAutomatico,
+    NivelDificultad nivelSeleccionado)
 {
     LimpiarPantalla();
+
+
 
     RenderizadorConsola.MostrarEstadoGeneral(
         mundo,
@@ -257,4 +264,33 @@ static TipoAccion? LeerAccionDesdeTeclado(
         ConsoleKey.Q => null,
         _ => TipoAccion.Ninguno
     };
+}
+
+static NivelDificultad MostrarMenuInicial()
+{
+    while (true)
+    {
+        Console.Clear();
+
+        Console.WriteLine("MUNDO DEL WUMPUS");
+        Console.WriteLine("================");
+        Console.WriteLine();
+        Console.WriteLine("Selecciona un nivel:");
+        Console.WriteLine();
+        Console.WriteLine("1. Fácil       - 4x4 | 1 Wumpus | 3 hoyos | 1 oro");
+        Console.WriteLine("2. Intermedio  - 5x5 | 2 Wumpus | 4 hoyos | 2 oros");
+        Console.WriteLine("3. Difícil     - 6x6 | 3 Wumpus | 6 hoyos | 2 oros");
+        Console.WriteLine();
+        Console.Write("Opción: ");
+
+        var tecla = Console.ReadKey(intercept: true).Key;
+
+        return tecla switch
+        {
+            ConsoleKey.D1 or ConsoleKey.NumPad1 => NivelDificultad.Facil,
+            ConsoleKey.D2 or ConsoleKey.NumPad2 => NivelDificultad.Intermedio,
+            ConsoleKey.D3 or ConsoleKey.NumPad3 => NivelDificultad.Dificil,
+            _ => NivelDificultad.Facil
+        };
+    }
 }
